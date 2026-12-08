@@ -66,9 +66,13 @@ final class Flows
                 $r = $records[$i];
                 $message = "{$r->kind} {$r->name}";
                 $passes = implode("\n", self::passes($sends));
-                $key = $passes . "\0" . ($r->error ?? '');
+                $key = $passes . "\0" . ($r->answered ?? '') . "\0" . ($r->error ?? '');
                 if (!isset($branches[$message][$key])) {
-                    $branch = new Branch($passes === '' ? null : explode("\n", $passes), ($r->error ?? '') === '' ? null : $r->error);
+                    $branch = new Branch(
+                        $passes === '' ? null : explode("\n", $passes),
+                        ($r->error ?? '') === '' ? null : $r->error,
+                        ($r->answered ?? '') === '' ? null : $r->answered,
+                    );
                     $branches[$message][$key] = $branch;
                     $received[spl_object_id($branch)] = ['every' => null, 'any' => []];
                     $sentFields[spl_object_id($branch)] = [];
@@ -242,7 +246,7 @@ final class Flows
             $input->fields = $in['fields'] ?? null;
             $input->needs = $in['needs'] ?? null;
             foreach ($in['branches'] ?? [] as $b) {
-                $branch = new Branch($b['sends'] ?? null, $b['refused'] ?? null);
+                $branch = new Branch($b['sends'] ?? null, $b['refused'] ?? null, $b['answered'] ?? null);
                 $branch->sent = $b['sent'] ?? null;
                 $branch->description = $b['description'] ?? null;
                 $branch->cases = $b['cases'] ?? [];
@@ -272,6 +276,7 @@ final class Flows
                 'branches' => array_map(fn (Branch $branch) => [
                     'sends' => $branch->sends,
                     'sent' => $branch->sent,
+                    'answered' => $branch->answered,
                     'refused' => $branch->refused,
                     'description' => $branch->description,
                     'cases' => $branch->cases,

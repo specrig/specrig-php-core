@@ -32,8 +32,8 @@ final class Trace
     }
 
     /** @param array{int, string} $call */
-    public function end(array $call, string $dir, string $kind, string $name, mixed $request = null, ?string $error = null): void
+    public function end(array $call, string $dir, string $kind, string $name, mixed $request = null, ?string $error = null, ?string $answered = null): void
     {
-        $this->records[] = new Record($call[0], $dir, $kind, $name, $call[1], $request, $error);
+        $this->records[] = new Record($call[0], $dir, $kind, $name, $call[1], $request, $error, $answered);
     }
 }

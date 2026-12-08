@@ -25,7 +25,8 @@ final class Inbound
             [$status, $body] = [$response->status, $response->body];
             return $response;
         } finally {
-            $trace->end($call, 'in', 'http', $name, self::received($request), $status >= 400 ? self::refusal($status, $body) : null);
+            $trace->end($call, 'in', 'http', $name, self::received($request),
+                $status >= 400 ? self::refusal($status, $body) : null, $status >= 400 ? null : "HTTP {$status}");
         }
     }
 

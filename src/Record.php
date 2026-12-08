@@ -14,6 +14,7 @@ final class Record
         public readonly string $step,
         public readonly mixed $request = null,
         public readonly ?string $error = null,
+        public readonly ?string $answered = null,
     ) {
     }
 }
