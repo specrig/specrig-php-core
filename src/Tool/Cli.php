@@ -16,10 +16,10 @@ final class Cli
         specrig rules
 
         init lays the harness out beside a service; surface writes tests/surface.yaml and
-        tests/checks.yaml from the service's code; agents writes specrig.md, Rule #11 for
-        the service, and fails while AGENTS.md does not bring it in; rules prints the
-        service's Rule #11 rules, rules/1, in its directory, for the plugin that enforces
-        the modes.
+        tests/checks.yaml from the service's code; agents writes specrig.md and specrig/,
+        Rule #11 for the service, and fails while AGENTS.md does not bring specrig.md in;
+        rules prints the service's Rule #11 rules, rules/1, in its directory, for the
+        plugin that enforces the modes.
         USAGE;
 
     /** @param list<string> $args */
@@ -72,7 +72,7 @@ final class Cli
         if (!is_file($file)) {
             throw new \InvalidArgumentException('there is no AGENTS.md here: `php vendor/bin/specrig init` writes one that brings specrig.md in');
         }
-        $written = Init::WRITTEN[Init::writeSpecrigMd($service)];
+        $written = implode("\n", Init::writeSpecrigMd($service));
         return match (Agents::verdict((string) file_get_contents($file))) {
             'stale' => [1, "{$written}\nError: AGENTS.md still carries Rule #11, which specrig.md holds now: keep the service's own sections in it and delete the rest"],
             'unreferenced' => [1, "{$written}\nError: AGENTS.md does not bring specrig.md in: add the line\n\n" . Templates::reference() . "\n\nwhere an agent reads it before the first edit"],

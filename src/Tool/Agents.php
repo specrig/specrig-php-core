@@ -6,7 +6,9 @@ namespace Specrig\Tool;
 
 final class Agents
 {
-    private const PARTS = ['header', 'contributing', 'short', 'rule11', 'reference'];
+    private const PARTS = ['header', 'contributing', 'short', 'rule11', 'spec', 'redgreen', 'audit', 'reference'];
+
+    public const STEPS = ['spec', 'redgreen', 'audit'];
 
     private const HEADING = '## Rule #11 — specification before code';
 
@@ -52,6 +54,15 @@ final class Agents
             $text = str_replace("\n\n\n", "\n\n", $text);
         }
         return $text;
+    }
+
+    /** @param array<string, string> $slots */
+    public static function step(string $part, array $slots): string
+    {
+        if (!in_array($part, self::STEPS, true)) {
+            throw new \InvalidArgumentException("no step \"{$part}\" (have: " . implode(', ', self::STEPS) . ')');
+        }
+        return rtrim(self::render($part, $slots), "\n") . "\n";
     }
 
     /**

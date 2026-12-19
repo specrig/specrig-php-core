@@ -12,9 +12,7 @@ use Symfony\Component\Dotenv\Dotenv;
 
 final class Init
 {
-    private const VERSION = '^0.1';
-
-    public const WRITTEN = ['created' => '+ specrig.md', 'rewritten' => '~ specrig.md', 'current' => '= specrig.md'];
+    private const VERSION = '^0.4';
 
     // What the official image does not carry compiled in.
     private const BUILT = ['ctype', 'curl', 'date', 'dom', 'fileinfo', 'filter', 'hash', 'iconv', 'json', 'libxml', 'mbstring', 'mysqlnd', 'openssl',
@@ -236,7 +234,7 @@ final class Init
             }
         }
         $lines[] = self::agentsMd($plan->service, $plan->name);
-        $lines[] = self::WRITTEN[self::writeSpecrigMd($plan->service)];
+        array_push($lines, ...self::writeSpecrigMd($plan->service));
         if (!file_exists("{$root}/CLAUDE.md") && !is_link("{$root}/CLAUDE.md")) {
             symlink('AGENTS.md', "{$root}/CLAUDE.md");
             $lines[] = '+ CLAUDE.md → AGENTS.md';
@@ -305,18 +303,30 @@ final class Init
         return lcfirst(str_replace(' ', '', ucwords(preg_replace('/[^A-Za-z0-9]+/', ' ', $name))));
     }
 
-    /** @return 'created'|'rewritten'|'current' */
-    public static function writeSpecrigMd(Service $service): string
+    /** @return list<string> */
+    public static function writeSpecrigMd(Service $service): array
     {
         $version = InstalledVersions::isInstalled('specrig/specrig') ? (string) InstalledVersions::getPrettyVersion('specrig/specrig') : 'dev';
-        $body = Templates::specrigMd($service->areas(), $version);
-        $file = "{$service->root}/specrig.md";
+        $slots = Templates::slots($service->areas(), $version);
+        $lines = [self::rewrite($service->root, 'specrig.md', Templates::specrigMd($slots))];
+        foreach (Agents::STEPS as $part) {
+            $lines[] = self::rewrite($service->root, "specrig/{$part}.md", Agents::step($part, $slots));
+        }
+        return $lines;
+    }
+
+    private static function rewrite(string $root, string $path, string $body): string
+    {
+        $file = "{$root}/{$path}";
         $before = is_file($file) ? (string) file_get_contents($file) : null;
         if ($before === $body) {
-            return 'current';
+            return "= {$path}";
+        }
+        if (!is_dir(dirname($file))) {
+            mkdir(dirname($file), 0777, true);
         }
         file_put_contents($file, $body);
-        return $before === null ? 'created' : 'rewritten';
+        return ($before === null ? '+ ' : '~ ') . $path;
     }
 
     private static function agentsMd(Service $service, string $name): string

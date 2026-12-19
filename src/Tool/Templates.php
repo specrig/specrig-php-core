@@ -110,11 +110,14 @@ final class Templates
         return 'guard: [' . implode(', ', Service::GUARD) . "]\n";
     }
 
-    /** @param list<Area> $areas */
-    public static function specrigMd(array $areas, string $version): string
+    /**
+     * @param list<Area> $areas
+     * @return array<string, string>
+     */
+    public static function slots(array $areas, string $version): array
     {
         $platform = '`' . implode('`, `', Service::LAYOUT['platform']) . '`';
-        $slots = [
+        return [
             'what' => 'service',
             'writer' => '`php vendor/bin/specrig agents`',
             'version' => "`specrig/specrig` {$version}",
@@ -126,7 +129,7 @@ final class Templates
             'tasks' => '',
             'modes' => Agents::modeRows(),
             'platform-files' => $platform,
-            'generated' => '`tests/surface.yaml` and `tests/checks.yaml` are written by `php vendor/bin/specrig surface`, `specrig.md` by `php vendor/bin/specrig agents`, and the structure of `tests/flows.yaml` by every whole run of the suite, in any mode, and never by hand; its `description` fields are yours in any mode.',
+            'generated' => '`tests/surface.yaml` and `tests/checks.yaml` are written by `php vendor/bin/specrig surface`, `specrig.md` and `specrig/` by `php vendor/bin/specrig agents`, and the structure of `tests/flows.yaml` by every whole run of the suite, in any mode, and never by hand; its `description` fields are yours in any mode.',
             'tool' => 'specrig',
             'config' => '`specrig.yaml`',
             'areas' => Agents::areaRows($areas),
@@ -135,11 +138,20 @@ final class Templates
             'describes' => "**A case describes what the service's callers see and what reaches its neighbours** — an answer, an event, a request to a neighbour — not its classes or its tables.\n\n**A neighbour answers what the case declared.** A number in a case comes from a fixture, never computed inside a step. A neighbour's error codes are contract, held by a case.\n\n**An event is said as what happened.** `The contract gets locked`, not `the event arrives` under a `Given` that already holds the change. The step's binding makes the neighbour answer accordingly and sends the message; the step says it in its reader's words, not as a neighbour's answer. Where what changed does not matter, because the service reads the state again, `the contract changes` is the whole of it and the state stays in the `Given`. A bare delivery is written only where the delivery is the case: a repeat, a broken message.\n\n**What lands during an operation is a `Given`.** `That invoice gets paid while the move is being priced` is a situation its reader recognises; which call opens the window is the binding's.",
             'binding' => self::BINDING,
         ];
-        return Agents::render('header', $slots) . "\n"
-            . Agents::render('contributing', $slots) . "\n"
-            . "## The short version\n\n" . Agents::render('short', $slots) . "\n"
-            . Agents::render('rule11', $slots) . "\n"
-            . self::RUNNING;
+    }
+
+    /** @param array<string, string> $slots */
+    public static function specrigMd(array $slots): string
+    {
+        $sections = [
+            Agents::render('header', $slots),
+            Agents::render('contributing', $slots),
+            '## The short version',
+            Agents::render('short', $slots),
+            Agents::render('rule11', $slots),
+            self::RUNNING,
+        ];
+        return implode("\n\n", array_map(fn (string $section) => rtrim($section, "\n"), $sections)) . "\n";
     }
 
     public static function reference(): string
