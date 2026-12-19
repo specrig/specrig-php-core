@@ -12,7 +12,7 @@ use Symfony\Component\Dotenv\Dotenv;
 
 final class Init
 {
-    private const VERSION = '^0.4';
+    private const VERSION = '^0.5';
 
     // What the official image does not carry compiled in.
     private const BUILT = ['ctype', 'curl', 'date', 'dom', 'fileinfo', 'filter', 'hash', 'iconv', 'json', 'libxml', 'mbstring', 'mysqlnd', 'openssl',
