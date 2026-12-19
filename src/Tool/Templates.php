@@ -124,7 +124,7 @@ final class Templates
             'cut' => '`tests/internal/Harness.php`',
             'validate' => '`php vendor/bin/behat -c tests/behat.php`',
             'boundary' => 'What a case may stand in for, and what the service is answered with when it boots, are the platform owner\'s whether the rule is in force or not: `tests/internal/Harness.php` says both, and a change there changes what every case means.',
-            'spec-paths' => '`tests/features/`, `tests/steps/`',
+            'spec-paths' => '`tests/features/`, `tests/cells/`, `tests/steps/`',
             'platform-paths' => $platform,
             'tasks' => '',
             'modes' => Agents::modeRows(),
