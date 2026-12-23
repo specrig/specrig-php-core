@@ -169,6 +169,7 @@ final class Backend implements StandIn
         $query = self::parse($request->search());
         $body = Json::decode($request->body);
         $call = $this->trace->begin();
+        $response = null;
         try {
             $received = new Received($method, $path, $query, $body);
             $this->received[] = $received;
@@ -176,9 +177,9 @@ final class Backend implements StandIn
             if (self::pick(self::declared($this->timeouts, $method, $path), $query, fn (array $q) => $q) !== null) {
                 throw new Unreachable("{$this->name} did not answer {$key} in time", timedOut: true);
             }
-            return $this->fulfil($received, $key . $request->search());
+            return $response = $this->fulfil($received, $key . $request->search());
         } finally {
-            $this->trace->end($call, 'out', 'http', $this->checked?->name($method, $path) ?? $key, $body);
+            $this->trace->end($call, 'out', 'http', $this->checked?->name($method, $path) ?? $key, $body, ...$response?->outcome() ?? ['no answer']);
         }
     }
 

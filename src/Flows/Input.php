@@ -6,8 +6,6 @@ namespace Specrig\Flows;
 
 final class Input
 {
-    public ?string $description = null;
-
     /** @var list<string>|null */
     public ?array $fields = null;
 
@@ -19,10 +17,5 @@ final class Input
 
     public function __construct(public string $message)
     {
-    }
-
-    public function anchor(): string
-    {
-        return $this->message;
     }
 }

@@ -24,7 +24,8 @@
         "ext-pdo_pgsql": "for the Postgres resource",
         "ext-pdo_sqlite": "for the Sqlite resource",
         "ext-redis": "for the Redis resource, or predis/predis",
-        "php-amqplib/php-amqplib": "for the bus stand-in"
+        "php-amqplib/php-amqplib": "for the bus stand-in",
+        "phpunit/php-code-coverage": "with ext-pcov, to record what the cases run"
     },
     "autoload": {
         "psr-4": {

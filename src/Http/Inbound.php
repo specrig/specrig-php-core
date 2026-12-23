@@ -17,16 +17,13 @@ final class Inbound
     {
         $call = $trace->begin();
         $name = "{$request->method} {$request->path()}";
-        $status = 500;
-        $body = '';
+        $response = new Response(500);
         try {
             [$response, $route] = $handle($request);
             $name = $route === null ? $name : "{$request->method} {$route}";
-            [$status, $body] = [$response->status, $response->body];
             return $response;
         } finally {
-            $trace->end($call, 'in', 'http', $name, self::received($request),
-                $status >= 400 ? self::refusal($status, $body) : null, $status >= 400 ? null : "HTTP {$status}");
+            $trace->end($call, 'in', 'http', $name, self::received($request), ...$response->outcome());
         }
     }
 
@@ -50,14 +47,5 @@ final class Inbound
         }
         $query = Backend::parse($request->search());
         return $query === [] ? null : (object) $query;
-    }
-
-    // A framework's own problem types are links to the RFC, which name no refusal.
-    private static function refusal(int $status, string $body): string
-    {
-        $refusal = "HTTP {$status}";
-        $answer = Json::decode($body);
-        $type = $answer instanceof \stdClass ? $answer->type ?? null : null;
-        return is_string($type) && $type !== '' && !preg_match('/^[a-z][a-z0-9+.-]*:/i', $type) ? "{$refusal} {$type}" : $refusal;
     }
 }

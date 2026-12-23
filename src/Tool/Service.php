@@ -12,13 +12,15 @@ use Symfony\Component\Yaml\Yaml;
 final class Service
 {
     public const LAYOUT = [
-        'generated' => ['tests/surface.yaml', 'tests/checks.yaml'],
+        'generated' => ['tests/surface.yaml', 'tests/checks.yaml', 'tests/flows.yaml'],
         'platform' => ['tests/internal/', 'tests/behat.php', 'specrig.yaml', 'AGENTS.md', 'CLAUDE.md'],
         'cases' => ['tests/features/**/*.feature'],
         'tests' => ['tests/'],
     ];
 
     public const GUARD = ['php', 'vendor/bin/specrig'];
+
+    private const SKIPPED = ['vendor', 'tests', 'var', 'storage', 'node_modules', 'cache', 'public'];
 
     public readonly string $root;
 
@@ -46,7 +48,6 @@ final class Service
     {
         return [
             new Area('composer', ['composer.json', 'composer.lock'], ['platform'], ['redgreen']),
-            new Area('flows', ['tests/flows.yaml'], ['spec', 'redgreen', 'platform']),
             new Area('steps', ['tests/steps/'], null, ['platform']),
         ];
     }
@@ -139,6 +140,35 @@ final class Service
             }
         }
         return $mapped;
+    }
+
+    /** @return list<string> */
+    public function sources(): array
+    {
+        $dirs = array_values($this->namespaces());
+        array_push($dirs, ...($this->framework() === 'laravel' ? ['routes', 'config', 'bootstrap'] : ['config']));
+        $files = [];
+        foreach (array_unique($dirs) as $dir) {
+            $path = "{$this->root}/{$dir}";
+            if (is_file($path) && str_ends_with($path, '.php')) {
+                $files[] = $path;
+            }
+            if (!is_dir($path)) {
+                continue;
+            }
+            $walk = new \RecursiveIteratorIterator(new \RecursiveCallbackFilterIterator(
+                new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
+                fn (\SplFileInfo $file) => !$file->isDir() || !in_array($file->getFilename(), self::SKIPPED, true),
+            ));
+            foreach ($walk as $file) {
+                if ($file->isFile() && $file->getExtension() === 'php') {
+                    $files[] = $file->getPathname();
+                }
+            }
+        }
+        $files = array_values(array_unique($files));
+        sort($files);
+        return $files;
     }
 
     public function clients(): array

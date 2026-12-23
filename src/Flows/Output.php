@@ -6,8 +6,11 @@ namespace Specrig\Flows;
 
 final class Output
 {
-    /** @param list<string>|null $fields */
-    public function __construct(public string $message, public ?array $fields = null)
+    /**
+     * @param list<string>|null $fields
+     * @param list<string>|null $answers
+     */
+    public function __construct(public string $message, public ?array $fields = null, public ?array $answers = null)
     {
     }
 }

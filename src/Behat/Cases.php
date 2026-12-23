@@ -76,10 +76,7 @@ final class Cases
         if ($this->service === null || array_filter($cases, fn (Scenario $c) => !isset($this->ran[$c->label()])) !== []) {
             return;
         }
-        if (Flows::write("{$this->tests}/flows.yaml", $this->service, $this->runs) > 0) {
-            throw new \RuntimeException(
-                'tests/flows.yaml: some descriptions lost their anchor — delete them or move them under the input or branch they belong to now',
-            );
-        }
+        $at = Broken::directory() ?? $this->tests;
+        Flows::write("{$at}/flows.yaml", $this->service, $this->runs);
     }
 }

@@ -122,14 +122,14 @@ final class Templates
             'writer' => '`php vendor/bin/specrig agents`',
             'version' => "`specrig/specrig` {$version}",
             'cut' => '`tests/internal/Harness.php`',
-            'validate' => '`php vendor/bin/behat -c tests/behat.php`',
+            'validate' => 'the cases of what it changes, `php vendor/bin/behat -c tests/behat.php tests/features/<file>.feature`',
             'boundary' => 'What a case may stand in for, and what the service is answered with when it boots, are the platform owner\'s whether the rule is in force or not: `tests/internal/Harness.php` says both, and a change there changes what every case means.',
             'spec-paths' => '`tests/features/`, `tests/cells/`, `tests/steps/`',
             'platform-paths' => $platform,
             'tasks' => '',
             'modes' => Agents::modeRows(),
             'platform-files' => $platform,
-            'generated' => '`tests/surface.yaml` and `tests/checks.yaml` are written by `php vendor/bin/specrig surface`, `specrig.md` and `specrig/` by `php vendor/bin/specrig agents`, and the structure of `tests/flows.yaml` by every whole run of the suite, in any mode, and never by hand; its `description` fields are yours in any mode.',
+            'generated' => '`tests/surface.yaml` and `tests/checks.yaml` are written by `php vendor/bin/specrig surface`, `specrig.md` and `specrig/` by `php vendor/bin/specrig agents`, and `tests/flows.yaml` by every whole run of the suite, in any mode, and never by hand.',
             'tool' => 'specrig',
             'config' => '`specrig.yaml`',
             'areas' => Agents::areaRows($areas),
@@ -224,10 +224,13 @@ final class Templates
         with the PHP and the extensions the service needs. A project that rewrites the records
         in CI and then runs `git diff --exit-code` sees a record that fell behind as a diff.
 
+        `SPECRIG_COVERAGE=<file> php -d pcov.directory=. vendor/bin/behat -c tests/behat.php`
+        records what the cases run of the service's code, for
+        `specrig-cells --coverage <file> .`, on a PHP with the pcov extension; the file stays
+        out of the repository.
+
         `tests/flows.yaml` is what the cases make the service send: every `When` step's call is
-        an input, and what left the service after it is what it sent. Only the `description`
-        fields are written by hand: they survive a rewrite, and one whose step is gone moves to
-        `orphaned` and fails the run until it is moved or deleted.
+        an input, and what left the service after it is what it sent.
 
         TEXT;
 }

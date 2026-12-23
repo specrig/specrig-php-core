@@ -11,8 +11,6 @@ use Specrig\Tool\Service;
 
 final class Walker
 {
-    private const SKIPPED = ['vendor', 'tests', 'var', 'storage', 'node_modules', 'cache', 'public'];
-
     private const COMMANDS = ['Illuminate\Console\Command', 'Symfony\Component\Console\Command\Command'];
 
     public function __construct(private readonly Service $service, private readonly string $name)
@@ -22,7 +20,7 @@ final class Walker
     public function run(): Surface
     {
         $framework = $this->service->framework();
-        $code = new Code($this->files($framework));
+        $code = new Code($this->service->sources());
         $surface = new Surface($this->name);
         $this->calls($code, $surface);
         $this->events($code, $surface);
@@ -32,35 +30,6 @@ final class Walker
             (new Symfony($this->service, $code))->read($surface);
         }
         return $surface;
-    }
-
-    /** @return list<string> */
-    private function files(string $framework): array
-    {
-        $dirs = array_values($this->service->namespaces());
-        array_push($dirs, ...($framework === 'laravel' ? ['routes', 'config', 'bootstrap'] : ['config']));
-        $files = [];
-        foreach (array_unique($dirs) as $dir) {
-            $path = "{$this->service->root}/{$dir}";
-            if (is_file($path) && str_ends_with($path, '.php')) {
-                $files[] = $path;
-            }
-            if (!is_dir($path)) {
-                continue;
-            }
-            $walk = new \RecursiveIteratorIterator(new \RecursiveCallbackFilterIterator(
-                new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
-                fn (\SplFileInfo $file) => !$file->isDir() || !in_array($file->getFilename(), self::SKIPPED, true),
-            ));
-            foreach ($walk as $file) {
-                if ($file->isFile() && $file->getExtension() === 'php') {
-                    $files[] = $file->getPathname();
-                }
-            }
-        }
-        $files = array_values(array_unique($files));
-        sort($files);
-        return $files;
     }
 
     private function calls(Code $code, Surface $surface): void

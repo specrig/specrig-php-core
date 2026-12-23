@@ -9,8 +9,6 @@ final class Branch
     /** @var array<string, list<string>>|null */
     public ?array $sent = null;
 
-    public ?string $description = null;
-
     /** @var list<string> */
     public array $cases = [];
 
@@ -19,9 +17,9 @@ final class Branch
     {
     }
 
-    public function anchorIn(Input $input): string
+    public function spelled(): string
     {
-        return "{$input->message} -> " . implode(', ', $this->sends ?? []) . match (true) {
+        return implode(', ', $this->sends ?? []) . match (true) {
             $this->refused !== null => " (refused {$this->refused})",
             $this->answered !== null => " (answered {$this->answered})",
             default => '',

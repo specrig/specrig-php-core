@@ -7,17 +7,13 @@ namespace Specrig;
 use Specrig\Flows\Branch;
 use Specrig\Flows\Doc;
 use Specrig\Flows\Input;
-use Specrig\Flows\Orphan;
 use Specrig\Flows\Output;
-use Symfony\Component\Yaml\Yaml as Parser;
 
 final class Flows
 {
     public const FORMAT = 'flows/2';
 
-    private const HEADER =
-        "# Generated from the component suite by specrig: every whole run rewrites the\n" .
-        "# structure; only the description fields are yours.\n";
+    private const HEADER = "# Generated from the component suite by specrig: every whole run rewrites it.\n";
 
     /** @param iterable<Run> $runs */
     public static function build(string $service, iterable $runs): Doc
@@ -28,6 +24,7 @@ final class Flows
         $branches = [];
         $fields = [];
         $outputs = [];
+        $answers = [];
         $received = [];
         $sentFields = [];
 
@@ -54,6 +51,10 @@ final class Flows
                 } elseif ($r->dir === 'out') {
                     $outputs[$message] ??= [];
                     self::paths($r->request, $outputs[$message]);
+                    $answers[$message] ??= [];
+                    if (($answer = $r->error ?? $r->answered) !== null) {
+                        $answers[$message][$answer] = true;
+                    }
                     if ($last >= 0 && $acting($r)) {
                         $sent[$last][] = $message;
                         $carried[$last][$message] ??= [];
@@ -106,12 +107,16 @@ final class Flows
                 $branch->sent = $carried === [] ? null : array_map(Strings::sorted(...), Strings::byKey($carried));
             }
             $input->branches = array_values($branches[$message]);
-            usort($input->branches, fn (Branch $a, Branch $b) => strcmp($a->anchorIn($input), $b->anchorIn($input)));
+            usort($input->branches, fn (Branch $a, Branch $b) => strcmp($a->spelled(), $b->spelled()));
             $doc->inputs[] = $input;
         }
         if ($outputs !== []) {
             foreach (Strings::byKey($outputs) as $message => $set) {
-                $doc->outputs[] = new Output((string) $message, $set === [] ? null : Strings::sorted($set));
+                $doc->outputs[] = new Output(
+                    (string) $message,
+                    $set === [] ? null : Strings::sorted($set),
+                    $answers[$message] === [] ? null : Strings::sorted($answers[$message]),
+                );
             }
         }
         return $doc;
@@ -186,83 +191,6 @@ final class Flows
         }
     }
 
-    public static function reconcile(?Doc $old, Doc $fresh): Doc
-    {
-        $prose = [];
-        foreach ($old?->inputs ?? [] as $input) {
-            if ($input->description !== null) {
-                $prose[$input->anchor()] = $input->description;
-            }
-            foreach ($input->branches as $branch) {
-                if ($branch->description !== null) {
-                    $prose[$branch->anchorIn($input)] = $branch->description;
-                }
-            }
-        }
-        $orphaned = [];
-        foreach ($old?->orphaned ?? [] as $orphan) {
-            if (isset($prose[$orphan->anchor])) {
-                $orphaned[] = $orphan;
-            } elseif ($orphan->description !== null) {
-                $prose[$orphan->anchor] = $orphan->description;
-            }
-        }
-        $used = [];
-        foreach ($fresh->inputs as $input) {
-            if (isset($prose[$input->anchor()])) {
-                $input->description = $prose[$input->anchor()];
-                $used[$input->anchor()] = true;
-            }
-            foreach ($input->branches as $branch) {
-                if (isset($prose[$branch->anchorIn($input)])) {
-                    $branch->description = $prose[$branch->anchorIn($input)];
-                    $used[$branch->anchorIn($input)] = true;
-                }
-            }
-        }
-        foreach (Strings::byKey($prose) as $anchor => $description) {
-            if (!isset($used[$anchor])) {
-                $orphaned[] = new Orphan((string) $anchor, $description);
-            }
-        }
-        $fresh->orphaned = $orphaned === [] ? null : $orphaned;
-        return $fresh;
-    }
-
-    public static function read(string $file): ?Doc
-    {
-        if (!is_file($file)) {
-            return null;
-        }
-        $data = Parser::parseFile($file);
-        if (!is_array($data)) {
-            return null;
-        }
-        $doc = new Doc((string) ($data['service'] ?? ''));
-        $doc->specrig = (string) ($data['specrig'] ?? self::FORMAT);
-        foreach ($data['inputs'] ?? [] as $in) {
-            $input = new Input((string) $in['message']);
-            $input->description = $in['description'] ?? null;
-            $input->fields = $in['fields'] ?? null;
-            $input->needs = $in['needs'] ?? null;
-            foreach ($in['branches'] ?? [] as $b) {
-                $branch = new Branch($b['sends'] ?? null, $b['refused'] ?? null, $b['answered'] ?? null);
-                $branch->sent = $b['sent'] ?? null;
-                $branch->description = $b['description'] ?? null;
-                $branch->cases = $b['cases'] ?? [];
-                $input->branches[] = $branch;
-            }
-            $doc->inputs[] = $input;
-        }
-        foreach ($data['outputs'] ?? [] as $out) {
-            $doc->outputs[] = new Output((string) $out['message'], $out['fields'] ?? null);
-        }
-        foreach ($data['orphaned'] ?? [] as $orphan) {
-            $doc->orphaned[] = new Orphan((string) $orphan['anchor'], $orphan['description'] ?? null, $orphan['title'] ?? null);
-        }
-        return $doc;
-    }
-
     public static function encode(Doc $doc): string
     {
         return self::HEADER . Yaml::emit([
@@ -270,7 +198,6 @@ final class Flows
             'service' => $doc->service,
             'inputs' => array_map(fn (Input $input) => [
                 'message' => $input->message,
-                'description' => $input->description,
                 'fields' => $input->fields,
                 'needs' => $input->needs,
                 'branches' => array_map(fn (Branch $branch) => [
@@ -278,38 +205,30 @@ final class Flows
                     'sent' => $branch->sent,
                     'answered' => $branch->answered,
                     'refused' => $branch->refused,
-                    'description' => $branch->description,
                     'cases' => $branch->cases,
                 ], $input->branches),
             ], $doc->inputs),
             'outputs' => array_map(fn (Output $output) => [
                 'message' => $output->message,
                 'fields' => $output->fields,
+                'answers' => $output->answers,
             ], $doc->outputs ?? []),
-            'orphaned' => array_map(fn (Orphan $orphan) => [
-                'anchor' => $orphan->anchor,
-                'title' => $orphan->title,
-                'description' => $orphan->description,
-            ], $doc->orphaned ?? []),
         ]);
     }
 
     /** @param iterable<Run> $runs */
-    public static function write(string $file, string $service, iterable $runs): int
+    public static function write(string $file, string $service, iterable $runs): void
     {
-        $old = self::read($file);
-        $fresh = self::build($service, $runs);
-        if ($fresh->inputs === [] && ($old?->inputs ?? []) === []) {
-            return 0;
+        $doc = self::build($service, $runs);
+        if ($doc->inputs === [] && !is_file($file)) {
+            return;
         }
-        $merged = self::reconcile($old, $fresh);
-        $body = self::encode($merged);
+        $body = self::encode($doc);
         if (!is_file($file) || file_get_contents($file) !== $body) {
             if (!is_dir(dirname($file))) {
                 mkdir(dirname($file), 0777, true);
             }
             file_put_contents($file, $body);
         }
-        return count($merged->orphaned ?? []);
     }
 }

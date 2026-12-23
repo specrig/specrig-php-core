@@ -39,6 +39,7 @@ final class Extension implements BehatExtension
     /** @param array{harness: string, features: string, steps: string} $config */
     public function load(ContainerBuilder $container, array $config): void
     {
+        Broken::install();
         $container->setDefinition('specrig.cases', new Definition(Cases::class, [
             $config['harness'],
             '%paths.base%',
@@ -49,7 +50,7 @@ final class Extension implements BehatExtension
         $resolver->addTag(ContextExtension::ARGUMENT_RESOLVER_TAG);
         $container->setDefinition('specrig.resolver', $resolver);
 
-        $listener = new Definition(Listener::class, [new Reference('specrig.cases')]);
+        $listener = new Definition(Listener::class, [new Reference('specrig.cases'), '%paths.base%']);
         $listener->addTag(EventDispatcherExtension::SUBSCRIBER_TAG);
         $container->setDefinition('specrig.listener', $listener);
 

@@ -16,9 +16,6 @@ final class Doc
     /** @var list<Output>|null */
     public ?array $outputs = null;
 
-    /** @var list<Orphan>|null */
-    public ?array $orphaned = null;
-
     public function __construct(public string $service = '')
     {
     }
